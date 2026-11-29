@@ -2,6 +2,8 @@ import json
 import os
 from pathlib import Path
 import queue
+import shutil
+import subprocess
 import tempfile
 import unittest
 import urllib.error
@@ -101,6 +103,16 @@ class NiriTrackerTests(unittest.TestCase):
             # Header + slack (00..15) + work (15..45) + slack (45..60) + work (01:00..02:30)
             self.assertEqual(len(rebuilt), 5)
             self.assertEqual([r.rsplit(",", 1)[-1] for r in rebuilt[1:]], ["slack", "work", "slack", "work"])
+
+    @unittest.skipUnless(shutil.which("noctalia"), "noctalia CLI not installed")
+    def test_noctalia_plugins_lint(self):
+        plugins_dir = Path(__file__).resolve().parent / "noctalia-plugins"
+        res = subprocess.run(
+            ["noctalia", "plugins", "lint", str(plugins_dir / "stopwatch"), str(plugins_dir / "stats")],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
 
 if __name__ == "__main__":

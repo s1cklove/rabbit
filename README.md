@@ -49,4 +49,4 @@ python3 server.py serve --host 127.0.0.1 --port 8080 --dir ~/.config/rabbit
 
 On an Ubuntu VPS: see [`systemd/rabbit-server.service`](./systemd/rabbit-server.service) (place behind Caddy or Nginx with HTTPS).
 
-A standalone collector for `niri` + a native `noctalia` stopwatch plugin live in [`examples/niri/`](./examples/niri/).
+A standalone collector for `niri` + native `noctalia` stopwatch & stats plugins (bar widget, popup panel, and desktop widget) live in [`examples/niri/`](./examples/niri/).

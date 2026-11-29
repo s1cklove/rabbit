@@ -9,14 +9,16 @@ No browser extensions or per-app rules required.
 
 ## Contents
 * `noctalia-plugins/stopwatch/` — native Noctalia stopwatch plugin (ported from [timer_public](https://github.com/IvanEvtushenko/timer_public): `Mod+S` to toggle panel, `Space` to start/pause, `Ctrl+Enter` to finish session, `+` to add retroactive intervals).
+* `noctalia-plugins/stats/` — native Noctalia visualizer (`rabbit/stats`: bar widget, attached popup panel, and desktop widget) reading local `~/.config/rabbit/csv/*.csv`.
 * `tracker.py` + `rabbit-tracker.service` — background daemon merging unlocked session spans (`raw.csv`) and stopwatch spans (`timer_log.csv`) into `start,end,kind`.
 
 ## Setup
 
-1. Enable the Noctalia plugin:
+1. Enable the Noctalia plugins:
    ```sh
    noctalia msg plugins source add rabbit path ~/code/rabbit/examples/niri/noctalia-plugins
    noctalia msg plugins enable rabbit/stopwatch
+   noctalia msg plugins enable rabbit/stats
    ```
    Bind `Mod+S` in `niri` (`bind.kdl`):
    ```kdl

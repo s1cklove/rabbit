@@ -1,0 +1,45 @@
+id = "rabbit/stats"
+name = "Rabbit Stats"
+version = "1.0.0"
+plugin_api = 43
+author = "rabbit"
+license = "MIT"
+dependencies = []
+tags = ["productivity", "utility"]
+icon = "chart-bar"
+description = "Local CSV activity visualizer (Work / Slack / Total) with bar widget, panel, and desktop widget."
+
+[[setting]]
+key = "csv_dir"
+type = "string"
+label_key = "settings.csv_dir.label"
+description_key = "settings.csv_dir.description"
+default = "~/.config/rabbit/csv"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [[widget.setting]]
+  key = "show_label"
+  type = "bool"
+  label_key = "settings.show_label.label"
+  description_key = "settings.show_label.description"
+  default = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 560
+height = 420
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[desktop_widget]]
+id = "desktop"
+entry = "desktop.luau"
+
+[[service]]
+id = "core"
+entry = "service.luau"

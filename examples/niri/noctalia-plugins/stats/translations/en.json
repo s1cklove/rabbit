@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "csv_dir": {
+      "label": "CSV directory",
+      "description": "Directory containing <profile>.csv files (falls back to ~/.config/rabbit/activity.csv)"
+    },
+    "show_label": {
+      "label": "Show today's work time",
+      "description": "Display today's accumulated work duration next to the bar icon"
+    }
+  }
+}
