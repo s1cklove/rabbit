@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>rabbit</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  :root {
+    --bg: #111318;
+    --panel: #171a22;
+    --panel-2: #1e222d;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.18);
+    --text: #f4f6fb;
+    --dim: #b4bccf;
+    --muted: #6e778c;
+    --accent: #7aa8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Noto Sans", system-ui, sans-serif;
+    font-weight: 300;
+    font-variation-settings: "wght" 300;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  header {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 24px 28px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand img.brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  .brand .logo {
+    font-size: 24px;
+    font-weight: 200;
+    font-variation-settings: "wght" 220;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .meta-hint {
+    font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  select, input[type="number"], input[type="text"], input[type="password"], button {
+    font-family: inherit;
+    font-weight: 300;
+    font-variation-settings: "wght" 320;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s, opacity 0.15s;
+  }
+  select:hover, input:hover, button:hover, select:focus, input:focus {
+    border-color: var(--border-hover);
+  }
+  button {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  button.icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 11px;
+  }
+  button.primary {
+    background: rgba(122, 168, 255, 0.16);
+    border-color: rgba(122, 168, 255, 0.35);
+    color: var(--text);
+  }
+  button.primary:hover {
+    background: rgba(122, 168, 255, 0.25);
+  }
+  button svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .upload-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .upload-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 280px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(23, 26, 34, 0.98);
+    border: 1px solid var(--border-hover);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    font-size: 13.5px;
+    color: var(--dim);
+    line-height: 1.45;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.15s, transform 0.15s;
+    z-index: 150;
+  }
+  .upload-wrap:hover .upload-popover,
+  .upload-wrap:focus-within .upload-popover {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .upload-popover strong {
+    display: block;
+    color: var(--text);
+    font-weight: 400;
+    font-variation-settings: "wght" 420;
+    margin-bottom: 4px;
+  }
+  .upload-popover code {
+    font-size: 12.5px;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .seg-group {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .seg-group button {
+    border: none;
+    background: transparent;
+    padding: 7px 16px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    white-space: nowrap;
+    text-align: center;
+    width: 100%;
+  }
+  .seg-group button.active {
+    background: var(--panel-2);
+    color: var(--text);
+    font-weight: 400;
+    font-variation-settings: "wght" 400;
+  }
+
+  .date-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+  .date-box input[type="text"] {
+    width: 122px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .date-box input[type="date"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+  }
+
+  main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 14px 28px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 780px) {
+    .metrics { grid-template-columns: 1fr; }
+  }
+  .metric-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 24px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, opacity 0.18s, transform 0.12s;
+  }
+  .metric-card:hover {
+    border-color: var(--border-hover);
+  }
+  .metric-card.off {
+    opacity: 0.38;
+  }
+  .metric-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--dim);
+    font-size: 15px;
+  }
+  .metric-label-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .swatch {
+    position: relative;
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+    transition: transform 0.12s;
+  }
+  .swatch:hover {
+    transform: scale(1.25);
+    box-shadow: 0 0 0 2px var(--text);
+  }
+  .swatch input[type="color"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    cursor: pointer;
+  }
+  .metric-pct {
+    font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-val {
+    font-size: 46px;
+    font-weight: 200;
+    font-variation-settings: "wght" 190;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 8px;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .metric-sub {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  svg.chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+  .inline-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(17, 19, 24, 0.96);
+    border: 1px solid var(--border-hover);
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 14px;
+    z-index: 100;
+    display: none;
+    min-width: 210px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    font-variant-numeric: tabular-nums;
+  }
+  .tt-title {
+    font-weight: 400;
+    font-variation-settings: "wght" 420;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    align-items: center;
+    margin: 3px 0;
+    color: var(--dim);
+  }
+  .tt-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.68);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border-hover);
+    border-radius: 18px;
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 300;
+    font-variation-settings: "wght" 300;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 13.5px; color: var(--muted); }
+  .empty-state {
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  button.spinning svg { animation: spin 0.6s linear infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img class="brand-icon" src="/favicon.png" alt="">
+    <span class="logo">rabbit</span>
+    <select id="profileSelect" title="Profile"></select>
+    <span id="metaHint" class="meta-hint"></span>
+  </div>
+  <div class="row">
+    <button id="btnRefresh" class="icon-btn" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+        <polyline points="21 3 21 9 15 9"/>
+      </svg>
+    </button>
+    <div class="upload-wrap">
+      <button id="btnOpenUpload" class="icon-btn primary" aria-label="Upload CSV">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </button>
+      <div class="upload-popover">
+        <strong>Upload Profile CSV</strong>
+        Expected columns: <code>start,end,kind</code> (<code>work</code> or <code>slack</code>). Click to upload a file or set your profile token.
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="metrics" id="metricsBar">
+    <div class="metric-card" data-series="work">
+      <div class="metric-head">
+        <span class="metric-label-wrap">
+          <label class="swatch" id="swatchWork" title="Change color">
+            <input type="color" id="colorWork">
+          </label>
+          <span>Work</span>
+        </span>
+        <span class="metric-pct" id="pctWork"></span>
+      </div>
+      <div class="metric-val" id="valWork">—</div>
+      <div class="metric-sub" id="subWork"></div>
+    </div>
+
+    <div class="metric-card" data-series="slack">
+      <div class="metric-head">
+        <span class="metric-label-wrap">
+          <label class="swatch" id="swatchSlack" title="Change color">
+            <input type="color" id="colorSlack">
+          </label>
+          <span>Slack</span>
+        </span>
+        <span class="metric-pct" id="pctSlack"></span>
+      </div>
+      <div class="metric-val" id="valSlack">—</div>
+      <div class="metric-sub" id="subSlack"></div>
+    </div>
+
+    <div class="metric-card" data-series="total">
+      <div class="metric-head">
+        <span class="metric-label-wrap">
+          <label class="swatch" id="swatchTotal" title="Change color">
+            <input type="color" id="colorTotal">
+          </label>
+          <span>Total</span>
+        </span>
+        <span class="metric-pct" id="pctTotal"></span>
+      </div>
+      <div class="metric-val" id="valTotal">—</div>
+      <div class="metric-sub" id="subTotal"></div>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="controls-bar">
+      <div class="seg-group" id="modeGroup">
+        <button data-mode="day" class="active">Day</button>
+        <button data-mode="period">Period</button>
+      </div>
+
+      <div class="row" id="dayControls">
+        <button id="btnPrevDay">←</button>
+        <div class="date-box">
+          <input type="text" id="singleDateText" placeholder="DD.MM.YYYY">
+          <input type="date" id="singleDatePicker" tabindex="-1">
+        </div>
+        <button id="btnNextDay">→</button>
+      </div>
+
+      <div class="row" id="periodControls" style="display:none">
+        <div class="seg-group" id="presetDaysGroup">
+          <button data-days="7" class="active">7d</button>
+          <button data-days="14">14d</button>
+          <button data-days="30">30d</button>
+          <button data-days="0">All</button>
+        </div>
+        <label class="inline-lbl">Days:
+          <input type="number" id="customDaysInput" min="1" max="3650" value="7" style="width:74px">
+        </label>
+        <div class="date-box">
+          <input type="text" id="dateFromText" placeholder="DD.MM.YYYY">
+          <input type="date" id="dateFromPicker" tabindex="-1">
+        </div>
+        <span style="color:var(--muted)">—</span>
+        <div class="date-box">
+          <input type="text" id="dateToText" placeholder="DD.MM.YYYY">
+          <input type="date" id="dateToPicker" tabindex="-1">
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-wrap" id="chartContainer"></div>
+  </div>
+</main>
+
+<div id="tooltip"></div>
+
+<div class="modal-backdrop" id="uploadModal">
+  <div class="modal">
+    <h3>Upload CSV</h3>
+    <div class="field">
+      <label>Profile name (letters, digits, `-`, `_`)</label>
+      <input type="text" id="upProfile" placeholder="roman">
+    </div>
+    <div class="field">
+      <label>Profile token (bound on first upload for new profiles)</label>
+      <input type="password" id="upToken" placeholder="secret token">
+    </div>
+    <div class="field">
+      <label>CSV file (<code>start,end,kind</code>)</label>
+      <input type="file" id="upFile" accept=".csv,text/csv">
+    </div>
+    <div id="upMsg" class="meta-hint"></div>
+    <div class="row" style="justify-content: flex-end; margin-top: 6px;">
+      <button id="btnCloseModal">Cancel</button>
+      <button id="btnSubmitUpload" class="primary">Upload</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_COLORS = {
+  work: "#4ade80",
+  slack: "#fb7185",
+  total: "#93c5fd",
+};
+const SERIES_NAMES = {
+  work: "Work",
+  slack: "Slack",
+  total: "Total",
+};
+const AUTO_POLL_MS = 10000;
+
+const state = {
+  profiles: [],
+  profile: "",
+  meta: null,
+  lastUpdatedAt: 0,
+  mode: "day",           // "day" (hourly histogram) | "period" (daily lines)
+  presetDays: 7,
+  dateFrom: "",
+  dateTo: "",
+  singleDate: "",
+  dayRows: [],
+  rangeRows: [],
+  enabled: loadEnabled(),
+  colors: loadColors(),
+};
+
+function loadColors() {
+  try {
+    return { ...DEFAULT_COLORS, ...JSON.parse(localStorage.getItem("rabbit_v2_colors") || "{}") };
+  } catch {
+    return { ...DEFAULT_COLORS };
+  }
+}
+function saveColors() {
+  localStorage.setItem("rabbit_v2_colors", JSON.stringify(state.colors));
+}
+
+function loadEnabled() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("rabbit_v2_enabled") || "null");
+    if (saved && typeof saved === "object") {
+      return { work: saved.work !== false, slack: saved.slack !== false, total: saved.total !== false };
+    }
+  } catch {}
+  return { work: true, slack: true, total: true };
+}
+function saveEnabled() {
+  localStorage.setItem("rabbit_v2_enabled", JSON.stringify(state.enabled));
+}
+
+function getToken(profile) {
+  return localStorage.getItem(`rabbit_token_${profile}`) || "";
+}
+function setToken(profile, tok) {
+  if (tok) localStorage.setItem(`rabbit_token_${profile}`, tok);
+}
+
+function fmtDate(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "—";
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+}
+
+function parseUserDate(txt) {
+  const s = (txt || "").trim();
+  let m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return s;
+  return null;
+}
+
+function bindDateBox(textId, pickerId, onChangeIso) {
+  const txt = document.getElementById(textId);
+  const picker = document.getElementById(pickerId);
+  txt.addEventListener("click", () => {
+    if (typeof picker.showPicker === "function") {
+      try { picker.showPicker(); } catch {}
+    }
+  });
+  picker.addEventListener("change", () => {
+    if (picker.value) {
+      txt.value = fmtDate(picker.value);
+      onChangeIso(picker.value);
+    }
+  });
+  txt.addEventListener("change", () => {
+    const parsed = parseUserDate(txt.value);
+    if (parsed) {
+      picker.value = parsed;
+      txt.value = fmtDate(parsed);
+      onChangeIso(parsed);
+    } else if (picker.value) {
+      txt.value = fmtDate(picker.value);
+    }
+  });
+}
+
+function setDateBoxValue(textId, pickerId, iso) {
+  document.getElementById(pickerId).value = iso || "";
+  document.getElementById(textId).value = iso ? fmtDate(iso) : "";
+}
+
+function fmtDur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return m > 0 ? `${h} h ${String(m).padStart(2, "0")} min.` : `${h} h`;
+  if (m > 0) return `${m} min.`;
+  return `${s} sec.`;
+}
+
+function fmtRatePerDay(sec) {
+  return `${fmtDur(sec)}/day`;
+}
+
+function addDays(isoDate, delta) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + delta));
+  return dt.toISOString().slice(0, 10);
+}
+
+function enumerateDays(dFrom, dTo) {
+  if (!dFrom || !dTo || dFrom > dTo) return [];
+  const out = [];
+  let cur = dFrom;
+  while (cur <= dTo && out.length < 3660) {
+    out.push(cur);
+    cur = addDays(cur, 1);
+  }
+  return out;
+}
+
+async function apiGet(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+  return r.json();
+}
+
+function populateProfileSelect() {
+  const sel = document.getElementById("profileSelect");
+  sel.innerHTML = "";
+  if (!state.profiles.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No profiles";
+    sel.appendChild(opt);
+    return;
+  }
+  for (const p of state.profiles) {
+    const opt = document.createElement("option");
+    opt.value = p.name;
+    opt.textContent = `${p.name} (${p.days_count}d)`;
+    sel.appendChild(opt);
+  }
+  sel.value = state.profile;
+}
+
+async function loadProfiles(preferred = "", forceSync = false) {
+  const data = await apiGet(forceSync ? "/api/profiles?sync=1" : "/api/profiles");
+  state.profiles = data.profiles || [];
+  if (!state.profiles.length) {
+    state.profile = "";
+    state.meta = null;
+    populateProfileSelect();
+    render();
+    return;
+  }
+  const urlProf = new URLSearchParams(location.search).get("profile") || "";
+  const target = preferred || urlProf || state.profile || state.profiles[0].name;
+  const exists = state.profiles.some(p => p.name === target) ? target : state.profiles[0].name;
+  await selectProfile(exists);
+}
+
+async function selectProfile(name) {
+  const switched = state.profile !== name;
+  state.profile = name;
+  populateProfileSelect();
+  const url = new URL(location.href);
+  url.searchParams.set("profile", name);
+  history.replaceState(null, "", url);
+
+  const meta = await apiGet(`/api/profiles/${encodeURIComponent(name)}/meta`);
+  state.meta = meta;
+  state.lastUpdatedAt = meta.updated_at || 0;
+
+  const maxDay = meta.max_day || new Date().toISOString().slice(0, 10);
+  const minDay = meta.min_day || maxDay;
+  if (switched || !state.singleDate) {
+    state.singleDate = maxDay;
+    setDateBoxValue("singleDateText", "singleDatePicker", maxDay);
+    const defDays = Math.max(1, Number(document.getElementById("customDaysInput").value) || 7);
+    applyDaysPreset(defDays, minDay, maxDay);
+  } else if (state.presetDays >= 0) {
+    applyDaysPreset(state.presetDays, minDay, maxDay);
+  }
+
+  document.getElementById("metaHint").textContent =
+    meta.min_day ? `Since: ${fmtDate(meta.min_day)}` : "empty CSV";
+
+  await fetchDataAndRender();
+}
+
+function applyDaysPreset(days, minDay, maxDay) {
+  state.presetDays = days;
+  const firstDay = minDay || (state.meta && state.meta.min_day) || new Date().toISOString().slice(0, 10);
+  const end = maxDay || (state.meta && state.meta.max_day) || firstDay;
+  let start = days <= 0 ? firstDay : addDays(end, -(days - 1));
+  if (start < firstDay) start = firstDay;
+  state.dateFrom = start;
+  state.dateTo = end;
+  setDateBoxValue("dateFromText", "dateFromPicker", start);
+  setDateBoxValue("dateToText", "dateToPicker", end);
+  document.querySelectorAll("#presetDaysGroup button").forEach(b => {
+    b.classList.toggle("active", Number(b.dataset.days) === days);
+  });
+}
+
+async function fetchDataAndRender() {
+  if (!state.profile || !state.meta) {
+    render();
+    return;
+  }
+  if (state.mode === "day") {
+    const d = await apiGet(`/api/profiles/${encodeURIComponent(state.profile)}/day?date=${encodeURIComponent(state.singleDate)}`);
+    state.dayRows = d.hourly || [];
+  } else {
+    const r = await apiGet(`/api/profiles/${encodeURIComponent(state.profile)}/data?from=${encodeURIComponent(state.dateFrom)}&to=${encodeURIComponent(state.dateTo)}`);
+    state.rangeRows = r.rows || [];
+  }
+  render();
+}
+
+async function pollForUpdates() {
+  if (document.hidden) return;
+  if (document.getElementById("uploadModal").classList.contains("open")) return;
+  if (document.activeElement && document.activeElement.type === "color") return;
+  try {
+    const data = await apiGet("/api/profiles");
+    const list = data.profiles || [];
+    if (!state.profile && list.length > 0) {
+      state.profiles = list;
+      await selectProfile(list[0].name);
+      return;
+    }
+    const cur = list.find(p => p.name === state.profile);
+    if (cur && cur.updated_at !== state.lastUpdatedAt) {
+      state.profiles = list;
+      await selectProfile(state.profile);
+    } else if (list.length !== state.profiles.length) {
+      state.profiles = list;
+      populateProfileSelect();
+    }
+  } catch {}
+}
+
+function syncSwatchesAndCards() {
+  for (const key of ["work", "slack", "total"]) {
+    const cap = key[0].toUpperCase() + key.slice(1);
+    document.getElementById(`swatch${cap}`).style.background = state.colors[key];
+    document.getElementById(`color${cap}`).value = state.colors[key];
+  }
+  document.querySelectorAll(".metric-card").forEach(card => {
+    const k = card.dataset.series;
+    card.classList.toggle("off", !state.enabled[k]);
+  });
+  document.getElementById("dayControls").style.display = state.mode === "day" ? "flex" : "none";
+  document.getElementById("periodControls").style.display = state.mode === "period" ? "flex" : "none";
+  document.querySelectorAll("#modeGroup button").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === state.mode);
+  });
+}
+
+function render() {
+  syncSwatchesAndCards();
+  const container = document.getElementById("chartContainer");
+  if (!state.profile || !state.meta) {
+    document.getElementById("valWork").textContent = "—";
+    document.getElementById("valSlack").textContent = "—";
+    document.getElementById("valTotal").textContent = "—";
+    container.innerHTML = `<div class="empty-state">No profiles yet — upload a CSV using the icon in the top-right corner.</div>`;
+    return;
+  }
+
+  if (state.mode === "day") {
+    const workByHour = new Float64Array(24);
+    const slackByHour = new Float64Array(24);
+    let wSum = 0, sSum = 0;
+    for (const [hr, w, s] of state.dayRows) {
+      if (hr >= 0 && hr < 24) {
+        workByHour[hr] += w;
+        slackByHour[hr] += s;
+        wSum += w;
+        sSum += s;
+      }
+    }
+    updateMetrics(wSum, sSum, 1, `On ${fmtDate(state.singleDate)}`);
+    renderDayHistogram(container, workByHour, slackByHour);
+  } else {
+    const minDay = state.meta.min_day || state.dateFrom;
+    const effFrom = state.dateFrom < minDay ? minDay : state.dateFrom;
+    let days = enumerateDays(effFrom, state.dateTo);
+    if (!days.length && state.dateTo) days = [state.dateTo];
+    const dayIdx = new Map(days.map((d, i) => [d, i]));
+    const workByDay = new Float64Array(days.length);
+    const slackByDay = new Float64Array(days.length);
+    let wSum = 0, sSum = 0;
+    for (const [day, _hr, w, s] of state.rangeRows) {
+      const idx = dayIdx.get(day);
+      if (idx !== undefined) {
+        workByDay[idx] += w;
+        slackByDay[idx] += s;
+        wSum += w;
+        sSum += s;
+      }
+    }
+    const nDays = Math.max(1, days.length);
+    updateMetrics(wSum, sSum, nDays, null);
+    renderPeriodLines(container, days, workByDay, slackByDay);
+  }
+}
+
+function updateMetrics(wSum, sSum, nDays, fixedSub) {
+  const tot = wSum + sSum;
+  document.getElementById("valWork").textContent = fmtDur(wSum);
+  document.getElementById("valSlack").textContent = fmtDur(sSum);
+  document.getElementById("valTotal").textContent = fmtDur(tot);
+
+  document.getElementById("pctWork").textContent = tot > 0 ? `${Math.round((wSum / tot) * 100)}%` : "";
+  document.getElementById("pctSlack").textContent = tot > 0 ? `${Math.round((sSum / tot) * 100)}%` : "";
+  document.getElementById("pctTotal").textContent = state.mode === "period" ? `${nDays}d` : "";
+
+  document.getElementById("subWork").textContent = fixedSub || `Avg: ${fmtRatePerDay(wSum / nDays)}`;
+  document.getElementById("subSlack").textContent = fixedSub || `Avg: ${fmtRatePerDay(sSum / nDays)}`;
+  document.getElementById("subTotal").textContent = fixedSub || `Avg: ${fmtRatePerDay(tot / nDays)}`;
+}
+
+function renderDayHistogram(container, workArr, slackArr) {
+  const anyVisible = state.enabled.work || state.enabled.slack || state.enabled.total;
+  if (!anyVisible) {
+    container.innerHTML = `<div class="empty-state">All series hidden — click the cards above to toggle them on.</div>`;
+    return;
+  }
+
+  const W = 1060, H = 400;
+  const padL = 78, padR = 24, padT = 22, padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const N = 24;
+
+  let maxSec = 0;
+  for (let h = 0; h < 24; h++) {
+    let col = 0;
+    if (state.enabled.total) col = workArr[h] + slackArr[h];
+    else col = (state.enabled.work ? workArr[h] : 0) + (state.enabled.slack ? slackArr[h] : 0);
+    if (col > maxSec) maxSec = col;
+  }
+  const maxMin = Math.min(60, Math.max(15, Math.ceil((maxSec / 60) / 15) * 15));
+  const yMaxSec = maxMin * 60;
+  const yPos = (sec) => padT + plotH - Math.min(1, sec / yMaxSec) * plotH;
+  const colW = plotW / N;
+  const barW = colW * 0.66;
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+
+  const ticks = maxMin === 60 ? 4 : 3;
+  for (let t = 0; t <= ticks; t++) {
+    const valSec = (yMaxSec / ticks) * t;
+    const y = yPos(valSec);
+    const lbl = `${Math.round(valSec / 60)} min.`;
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+    svg += `<text x="${padL - 12}" y="${y + 4}" text-anchor="end" fill="#6e778c" font-size="13" font-weight="300">${lbl}</text>`;
+  }
+
+  for (let h = 0; h < 24; h++) {
+    const cx = padL + (h + 0.5) * colW;
+    svg += `<text x="${cx}" y="${H - padB + 24}" text-anchor="middle" fill="#6e778c" font-size="13" font-weight="300">${String(h).padStart(2, "0")}</text>`;
+
+    const wSec = workArr[h];
+    const sSec = slackArr[h];
+    const totSec = wSec + sSec;
+    const bx = cx - barW / 2;
+
+    if (state.enabled.total && totSec > 0) {
+      const yT = yPos(totSec);
+      const bh = Math.max(1.5, yPos(0) - yT);
+      if (!state.enabled.work && !state.enabled.slack) {
+        svg += `<rect x="${bx}" y="${yT}" width="${barW}" height="${bh}" fill="${state.colors.total}" opacity="0.88" rx="4"/>`;
+      } else {
+        svg += `<rect x="${bx}" y="${yT}" width="${barW}" height="${bh}" fill="${state.colors.total}" fill-opacity="0.12" stroke="${state.colors.total}" stroke-opacity="0.55" stroke-width="1.2" rx="4"/>`;
+      }
+    }
+
+    let baseSec = 0;
+    if (state.enabled.work && wSec > 0) {
+      const yTop = yPos(baseSec + wSec);
+      const yBot = yPos(baseSec);
+      svg += `<rect x="${bx}" y="${yTop}" width="${barW}" height="${Math.max(1.5, yBot - yTop)}" fill="${state.colors.work}" opacity="0.92" rx="3.5"/>`;
+      baseSec += wSec;
+    }
+    if (state.enabled.slack && sSec > 0) {
+      const yTop = yPos(baseSec + sSec);
+      const yBot = yPos(baseSec);
+      svg += `<rect x="${bx}" y="${yTop}" width="${barW}" height="${Math.max(1.5, yBot - yTop)}" fill="${state.colors.slack}" opacity="0.92" rx="3.5"/>`;
+    }
+
+    svg += `<rect class="hover-col" data-h="${h}" x="${padL + h * colW}" y="${padT}" width="${colW}" height="${plotH}" fill="transparent" style="cursor:crosshair"/>`;
+  }
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+
+  const tt = document.getElementById("tooltip");
+  container.querySelectorAll(".hover-col").forEach(el => {
+    el.addEventListener("mousemove", (ev) => {
+      const h = Number(el.dataset.h);
+      const hh = String(h).padStart(2, "0");
+      const w = workArr[h], s = slackArr[h], t = w + s;
+      tt.innerHTML = `
+        <div class="tt-title">${fmtDate(state.singleDate)} · ${hh}:00–${hh}:59</div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.work}"></span>Work</span><span>${fmtDur(w)}</span></div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.slack}"></span>Slack</span><span>${fmtDur(s)}</span></div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.total}"></span>Total</span><span>${fmtDur(t)}</span></div>
+      `;
+      tt.style.display = "block";
+      positionTooltip(ev, tt);
+    });
+    el.addEventListener("mouseleave", () => { tt.style.display = "none"; });
+  });
+}
+
+function renderPeriodLines(container, days, workArr, slackArr) {
+  const activeSeries = [];
+  if (state.enabled.work) activeSeries.push({ key: "work", label: SERIES_NAMES.work, values: workArr, color: state.colors.work });
+  if (state.enabled.slack) activeSeries.push({ key: "slack", label: SERIES_NAMES.slack, values: slackArr, color: state.colors.slack });
+  if (state.enabled.total) {
+    const totArr = new Float64Array(days.length);
+    for (let i = 0; i < days.length; i++) totArr[i] = workArr[i] + slackArr[i];
+    activeSeries.push({ key: "total", label: SERIES_NAMES.total, values: totArr, color: state.colors.total });
+  }
+
+  if (!activeSeries.length) {
+    container.innerHTML = `<div class="empty-state">All lines hidden — click the cards above to toggle them on.</div>`;
+    return;
+  }
+
+  const N = days.length;
+  const W = 1060, H = 400;
+  const padL = 78, padR = 46, padT = 22, padB = 44;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  let maxSec = 0;
+  for (const s of activeSeries) {
+    for (let i = 0; i < N; i++) {
+      if (s.values[i] > maxSec) maxSec = s.values[i];
+    }
+  }
+  if (maxSec <= 0) maxSec = 3600;
+  const maxHours = maxSec / 3600;
+  const niceHours = maxHours <= 2 ? Math.ceil(maxHours * 2) / 2 || 0.5 : Math.ceil(maxHours);
+  const yMaxSec = niceHours * 3600;
+
+  const xPos = (i) => N === 1 ? padL + plotW / 2 : padL + (i / (N - 1)) * plotW;
+  const yPos = (sec) => padT + plotH - Math.min(1, sec / yMaxSec) * plotH;
+
+  let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+
+  const ticks = 4;
+  for (let t = 0; t <= ticks; t++) {
+    const valSec = (yMaxSec / ticks) * t;
+    const y = yPos(valSec);
+    const numH = valSec / 3600;
+    const lblH = Number.isInteger(numH) ? String(numH) : numH.toFixed(1);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>`;
+    svg += `<text x="${padL - 12}" y="${y + 4}" text-anchor="end" fill="#6e778c" font-size="13" font-weight="300">${lblH} h</text>`;
+  }
+
+  const maxLabels = Math.max(1, Math.floor(plotW / 92));
+  const step = Math.max(1, Math.ceil(N / maxLabels));
+  for (let i = 0; i < N; i += step) {
+    svg += `<text x="${xPos(i)}" y="${H - padB + 26}" text-anchor="middle" fill="#6e778c" font-size="13" font-weight="300">${fmtDate(days[i])}</text>`;
+  }
+
+  for (const s of activeSeries) {
+    let d = "";
+    for (let i = 0; i < N; i++) {
+      const x = xPos(i).toFixed(1);
+      const y = yPos(s.values[i]).toFixed(1);
+      d += i === 0 ? `M${x},${y}` : ` L${x},${y}`;
+    }
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for (let i = 0; i < N; i++) {
+      const x = xPos(i).toFixed(1);
+      const y = yPos(s.values[i]).toFixed(1);
+      svg += `<circle cx="${x}" cy="${y}" r="4.2" fill="${s.color}" stroke="#111318" stroke-width="1.5"/>`;
+    }
+  }
+
+  const colW = plotW / N;
+  for (let i = 0; i < N; i++) {
+    const hx = N === 1 ? padL : xPos(i) - colW / 2;
+    svg += `<rect class="hover-day" data-idx="${i}" x="${hx}" y="${padT}" width="${colW}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`;
+  }
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+
+  const tt = document.getElementById("tooltip");
+  container.querySelectorAll(".hover-day").forEach(el => {
+    el.addEventListener("mousemove", (ev) => {
+      const idx = Number(el.dataset.idx);
+      const w = workArr[idx], s = slackArr[idx], t = w + s;
+      tt.innerHTML = `
+        <div class="tt-title">${fmtDate(days[idx])}</div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.work}"></span>Work</span><span>${fmtDur(w)}</span></div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.slack}"></span>Slack</span><span>${fmtDur(s)}</span></div>
+        <div class="tt-row"><span><span class="tt-dot" style="background:${state.colors.total}"></span>Total</span><span>${fmtDur(t)}</span></div>
+      `;
+      tt.style.display = "block";
+      positionTooltip(ev, tt);
+    });
+    el.addEventListener("mouseleave", () => { tt.style.display = "none"; });
+    el.addEventListener("click", () => {
+      const clickedDay = days[Number(el.dataset.idx)];
+      state.singleDate = clickedDay;
+      setDateBoxValue("singleDateText", "singleDatePicker", clickedDay);
+      state.mode = "day";
+      tt.style.display = "none";
+      fetchDataAndRender();
+    });
+  });
+}
+
+function positionTooltip(ev, tt) {
+  const pad = 16;
+  let left = ev.clientX + pad;
+  let top = ev.clientY + pad;
+  if (left + 250 > window.innerWidth) left = ev.clientX - 250;
+  if (top + 160 > window.innerHeight) top = ev.clientY - 150;
+  tt.style.left = `${Math.max(8, left)}px`;
+  tt.style.top = `${Math.max(8, top)}px`;
+}
+
+document.querySelectorAll(".metric-card").forEach(card => {
+  card.addEventListener("click", (ev) => {
+    if (ev.target.closest(".swatch")) return;
+    const key = card.dataset.series;
+    state.enabled[key] = !state.enabled[key];
+    saveEnabled();
+    render();
+  });
+});
+
+for (const key of ["work", "slack", "total"]) {
+  const cap = key[0].toUpperCase() + key.slice(1);
+  const inp = document.getElementById(`color${cap}`);
+  const sw = document.getElementById(`swatch${cap}`);
+  sw.addEventListener("click", (e) => e.stopPropagation());
+  inp.addEventListener("input", (e) => {
+    sw.style.background = e.target.value;
+  });
+  inp.addEventListener("change", (e) => {
+    state.colors[key] = e.target.value;
+    saveColors();
+    render();
+  });
+}
+
+document.getElementById("profileSelect").addEventListener("change", (e) => {
+  if (e.target.value) selectProfile(e.target.value);
+});
+
+document.getElementById("btnRefresh").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  btn.classList.add("spinning");
+  try {
+    await loadProfiles(state.profile, true);
+  } finally {
+    setTimeout(() => btn.classList.remove("spinning"), 300);
+  }
+});
+
+document.querySelectorAll("#modeGroup button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.mode = btn.dataset.mode;
+    fetchDataAndRender();
+  });
+});
+
+document.querySelectorAll("#presetDaysGroup button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const d = Number(btn.dataset.days);
+    if (d > 0) document.getElementById("customDaysInput").value = d;
+    applyDaysPreset(d);
+    fetchDataAndRender();
+  });
+});
+
+document.getElementById("customDaysInput").addEventListener("change", (e) => {
+  const d = Math.max(1, Number(e.target.value) || 7);
+  applyDaysPreset(d);
+  fetchDataAndRender();
+});
+
+bindDateBox("dateFromText", "dateFromPicker", (iso) => {
+  state.presetDays = -1;
+  state.dateFrom = iso;
+  document.querySelectorAll("#presetDaysGroup button").forEach(b => b.classList.remove("active"));
+  fetchDataAndRender();
+});
+bindDateBox("dateToText", "dateToPicker", (iso) => {
+  state.presetDays = -1;
+  state.dateTo = iso;
+  document.querySelectorAll("#presetDaysGroup button").forEach(b => b.classList.remove("active"));
+  fetchDataAndRender();
+});
+bindDateBox("singleDateText", "singleDatePicker", (iso) => {
+  state.singleDate = iso;
+  fetchDataAndRender();
+});
+
+document.getElementById("btnPrevDay").addEventListener("click", () => {
+  state.singleDate = addDays(state.singleDate, -1);
+  setDateBoxValue("singleDateText", "singleDatePicker", state.singleDate);
+  fetchDataAndRender();
+});
+document.getElementById("btnNextDay").addEventListener("click", () => {
+  state.singleDate = addDays(state.singleDate, 1);
+  setDateBoxValue("singleDateText", "singleDatePicker", state.singleDate);
+  fetchDataAndRender();
+});
+
+const modal = document.getElementById("uploadModal");
+document.getElementById("btnOpenUpload").addEventListener("click", () => {
+  const prof = state.profile || "";
+  document.getElementById("upProfile").value = prof;
+  document.getElementById("upToken").value = prof ? getToken(prof) : "";
+  document.getElementById("upMsg").textContent = "";
+  modal.classList.add("open");
+});
+document.getElementById("upProfile").addEventListener("input", (e) => {
+  const saved = getToken(e.target.value.trim());
+  if (saved) document.getElementById("upToken").value = saved;
+});
+document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.remove("open"));
+
+document.getElementById("btnSubmitUpload").addEventListener("click", async () => {
+  const prof = document.getElementById("upProfile").value.trim();
+  const tok = document.getElementById("upToken").value.trim();
+  const file = document.getElementById("upFile").files[0];
+  const msg = document.getElementById("upMsg");
+  if (!prof || !/^[a-zA-Z0-9_-]{1,40}$/.test(prof)) {
+    msg.textContent = "Enter a valid profile name (a-z, 0-9, _, -).";
+    return;
+  }
+  if (!tok) {
+    msg.textContent = "Enter a profile token.";
+    return;
+  }
+  if (!file) {
+    msg.textContent = "Choose a CSV file.";
+    return;
+  }
+  msg.textContent = "Uploading & computing diff...";
+  const raw = await file.arrayBuffer();
+  const r = await fetch(`/api/profiles/${encodeURIComponent(prof)}/csv`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Authorization": `Bearer ${tok}`,
+    },
+    body: raw,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    msg.textContent = `Error: ${data.error || r.statusText}`;
+    return;
+  }
+  setToken(prof, tok);
+  msg.textContent = `Done! Recomputed days: ${data.changed_days}, unchanged: ${data.unchanged_days}.`;
+  await loadProfiles(prof);
+  setTimeout(() => modal.classList.remove("open"), 900);
+});
+
+setInterval(pollForUpdates, AUTO_POLL_MS);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) pollForUpdates();
+});
+
+loadProfiles();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=rabbit activity visualizer web server
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/rabbit
+ExecStart=/usr/bin/python3 /opt/rabbit/server.py serve --host 127.0.0.1 --port 8080 --dir /home/ubuntu/.config/rabbit
+Restart=on-failure
+RestartSec=3
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

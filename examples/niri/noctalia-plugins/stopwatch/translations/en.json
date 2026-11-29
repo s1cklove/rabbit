@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "log_path": {
+      "label": "CSV log path",
+      "description": "Path to stopwatch intervals CSV file"
+    },
+    "show_when_idle": {
+      "label": "Show icon when idle",
+      "description": "Display stopwatch icon in the bar even when no session is active"
+    }
+  }
+}

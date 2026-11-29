@@ -1,0 +1,41 @@
+id = "rabbit/stopwatch"
+name = "Rabbit Stopwatch"
+version = "1.0.0"
+plugin_api = 43
+author = "rabbit"
+license = "MIT"
+dependencies = []
+tags = ["productivity", "utility"]
+icon = "clock"
+description = "Zero-text minimalist stopwatch with CSV logging for rabbit."
+
+[[setting]]
+key = "log_path"
+type = "string"
+label_key = "settings.log_path.label"
+description_key = "settings.log_path.description"
+default = "~/.config/rabbit/timer_log.csv"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [[widget.setting]]
+  key = "show_when_idle"
+  type = "bool"
+  label_key = "settings.show_when_idle.label"
+  description_key = "settings.show_when_idle.description"
+  default = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 370
+height = 345
+placement = "floating"
+position = "center"
+capture_keys = ["space", "ctrl+Return"]
+
+[[service]]
+id = "core"
+entry = "service.luau"
