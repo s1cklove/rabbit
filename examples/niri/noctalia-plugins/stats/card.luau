@@ -39,11 +39,17 @@ local function niceHourScaleSec(maxSec)
 end
 
 local function niceDayScaleSec(maxSec)
-  local maxH = math.max(1, math.ceil(maxSec / 3600))
-  if maxH % 2 == 1 and maxH > 1 then
-    maxH = maxH + 1
+  if maxSec <= 0 then
+    return 3600
   end
-  return maxH * 3600
+  local maxH = maxSec / 3600
+  local niceH
+  if maxH <= 2 then
+    niceH = math.max(0.5, math.ceil(maxH * 2) / 2)
+  else
+    niceH = math.ceil(maxH)
+  end
+  return niceH * 3600
 end
 
 local function fmtHoursTick(sec)
@@ -52,6 +58,24 @@ local function fmtHoursTick(sec)
     return string.format("%d h", math.floor(h + 0.5))
   end
   return string.format("%.1f h", h)
+end
+
+local function upsampleLinear(raw, yMax, samples)
+  local n = #raw
+  if n == 0 then
+    return table.create(samples, 0)
+  elseif n == 1 then
+    return table.create(samples, math.clamp((raw[1] or 0) / yMax, 0, 1))
+  end
+  local out = table.create(samples)
+  for s = 1, samples do
+    local pos = ((s - 1) / (samples - 1)) * (n - 1) + 1
+    local i0 = math.min(n - 1, math.max(1, math.floor(pos)))
+    local frac = pos - i0
+    local v = (raw[i0] or 0) * (1 - frac) + (raw[i0 + 1] or 0) * frac
+    out[s] = math.clamp(v / yMax, 0, 1)
+  end
+  return out
 end
 
 local function segPill(text, active, onClick)
@@ -67,7 +91,6 @@ local function segPill(text, active, onClick)
     ui.label({
       text = text,
       fontSize = 12,
-      fontWeight = active and "normal" or "light",
       color = active and "on_surface" or "on_surface_variant",
     }),
   })
@@ -90,10 +113,26 @@ end
 
 local function metricCard(opts)
   local enabled = opts.enabled
+  local bodyItems = {
+    ui.label({
+      text = M.fmtDur(opts.seconds),
+      fontSize = opts.compact and 19 or 21,
+      color = "on_surface",
+    }),
+  }
+  if opts.subtitle and opts.subtitle ~= "" then
+    table.insert(bodyItems, ui.label({
+      text = opts.subtitle,
+      fontSize = 11,
+      color = "outline",
+      maxLines = 1,
+    }))
+  end
+
   return ui.column({
     key = "card-" .. opts.id,
     flexGrow = 1,
-    gap = 3,
+    gap = 4,
     paddingH = 12,
     paddingV = 9,
     radius = 11,
@@ -128,7 +167,6 @@ local function metricCard(opts)
           ui.label({
             text = opts.title,
             fontSize = 12,
-            fontWeight = "light",
             color = "on_surface_variant",
           }),
         }),
@@ -136,32 +174,17 @@ local function metricCard(opts)
       ui.label({
         text = opts.badge or "",
         fontSize = 11,
-        fontWeight = "light",
         color = "outline",
       }),
     }),
     ui.column({
-      gap = 3,
+      gap = 2,
       onClick = opts.onSwatchClick and opts.onToggle or nil,
-    }, {
-      ui.label({
-        text = M.fmtDur(opts.seconds),
-        fontSize = opts.compact and 20 or 23,
-        fontWeight = "thin",
-        color = "on_surface",
-      }),
-      ui.label({
-        text = opts.subtitle,
-        fontSize = 11,
-        fontWeight = "light",
-        color = "outline",
-        maxLines = 1,
-      }),
-    }),
+    }, bodyItems),
   })
 end
 
-local function buildDayHistogram(view, chartH, hoverHour, onHourHover)
+local function buildDayHistogram(view, chartH, isPanel)
   local en = view.enabled
   local colors = view.colors
   local hours = view.dayHours or {}
@@ -170,12 +193,7 @@ local function buildDayHistogram(view, chartH, hoverHour, onHourHover)
   for h = 1, 24 do
     local hr = hours[h] or { w = 0, s = 0 }
     local tot = hr.w + hr.s
-    local vis = 0
-    if en.total then
-      vis = tot
-    else
-      vis = (en.work and hr.w or 0) + (en.slack and hr.s or 0)
-    end
+    local vis = en.total and tot or ((en.work and hr.w or 0) + (en.slack and hr.s or 0))
     if vis > maxSec then
       maxSec = vis
     end
@@ -188,7 +206,6 @@ local function buildDayHistogram(view, chartH, hoverHour, onHourHover)
     local w = hr.w
     local s = hr.s
     local tot = w + s
-    local isHov = (hoverHour == h)
 
     local stack = {}
     local onlyTotal = en.total and not en.work and not en.slack
@@ -237,42 +254,45 @@ local function buildDayHistogram(view, chartH, hoverHour, onHourHover)
       }))
     end
 
+    local hh = string.format("%02d", h - 1)
+    local tip = isPanel
+        and string.format("%s:00–%s:59 · Work %s · Slack %s", hh, hh, M.fmtDur(w), M.fmtDur(s))
+        or nil
+
     cols[h] = ui.column({
       key = "hr-" .. tostring(h),
       flexGrow = 1,
       height = chartH,
       justify = "end",
       align = "stretch",
-      radius = 3,
-      fill = isHov and "on_surface/0.07" or "transparent",
-      onHover = onHourHover,
+      tooltip = tip,
     }, stack)
   end
 
   local plotRow = ui.row({ gap = 6, align = "stretch" }, {
-    ui.column({ width = 44, height = chartH, justify = "space_between", align = "end" }, {
-      ui.label({ text = string.format("%d min.", math.floor(yMax / 60)), fontSize = 10, fontWeight = "light", color = "outline" }),
-      ui.label({ text = string.format("%d min.", math.floor(yMax / 120)), fontSize = 10, fontWeight = "light", color = "outline" }),
-      ui.label({ text = "0", fontSize = 10, fontWeight = "light", color = "outline" }),
+    ui.column({ width = 46, height = chartH, justify = "space_between", align = "end" }, {
+      ui.label({ text = string.format("%d min.", math.floor(yMax / 60)), fontSize = 10, color = "outline" }),
+      ui.label({ text = string.format("%d min.", math.floor(yMax / 120)), fontSize = 10, color = "outline" }),
+      ui.label({ text = "0", fontSize = 10, color = "outline" }),
     }),
     ui.row({ flexGrow = 1, height = chartH, gap = 2, align = "end" }, cols),
   })
 
   local xTicks = {}
   for _, lbl in ipairs({ "00", "04", "08", "12", "16", "20", "23" }) do
-    table.insert(xTicks, ui.label({ text = lbl, fontSize = 10, fontWeight = "light", color = "outline" }))
+    table.insert(xTicks, ui.label({ text = lbl, fontSize = 10, color = "outline" }))
   end
 
   return ui.column({ gap = 4 }, {
     plotRow,
     ui.row({ gap = 6 }, {
-      ui.box({ width = 44, height = 1 }),
+      ui.box({ width = 46, height = 1 }),
       ui.row({ flexGrow = 1, justify = "space_between" }, xTicks),
     }),
   })
 end
 
-local function buildPeriodGraph(view, chartH, onGraphMove, onGraphLeave)
+local function buildPeriodGraph(view, chartH)
   local en = view.enabled
   local colors = view.colors
   local p = view.period or { days = {}, work = {}, slack = {} }
@@ -298,7 +318,6 @@ local function buildPeriodGraph(view, chartH, onGraphMove, onGraphLeave)
       ui.label({
         text = "All series hidden — click a card above to enable.",
         fontSize = 12,
-        fontWeight = "light",
         color = "outline",
       }),
     })
@@ -309,52 +328,75 @@ local function buildPeriodGraph(view, chartH, onGraphMove, onGraphLeave)
   local s2 = series[2]
 
   local maxSec = 0
-  for _, s in ipairs({ s1, s2 }) do
-    if s then
-      for i = 1, n do
-        if (s.raw[i] or 0) > maxSec then
-          maxSec = s.raw[i]
-        end
+  for _, s in ipairs(series) do
+    for i = 1, n do
+      if (s.raw[i] or 0) > maxSec then
+        maxSec = s.raw[i]
       end
     end
   end
   local yMax = niceDayScaleSec(maxSec)
 
-  local function normValues(raw)
-    if n == 0 then
-      return { 0, 0 }
-    elseif n == 1 then
-      local v = math.clamp((raw[1] or 0) / yMax, 0, 1)
-      return { v, v }
+  -- Single-day period: render discrete bars centered on that one day instead of a fake multi-day line
+  if n <= 1 then
+    local dayLabel = p.days[1] or view.singleDateFmt or ""
+    local bars = {}
+    for _, s in ipairs(series) do
+      local val = s.raw[1] or 0
+      local bh = val > 0 and math.max(4, math.floor((math.min(val, yMax) / yMax) * chartH + 0.5)) or 2
+      table.insert(bars, ui.column({ height = chartH, justify = "end", align = "center" }, {
+        ui.box({
+          width = 18,
+          height = bh,
+          radius = 4,
+          fill = val > 0 and s.color or "outline_variant/0.35",
+        }),
+      }))
     end
-    local out = table.create(n)
-    for i = 1, n do
-      out[i] = math.clamp((raw[i] or 0) / yMax, 0, 1)
-    end
-    return out
+
+    return ui.column({ gap = 4 }, {
+      ui.row({ gap = 6, align = "stretch" }, {
+        ui.column({ width = 46, height = chartH, justify = "space_between", align = "end" }, {
+          ui.label({ text = fmtHoursTick(yMax), fontSize = 10, color = "outline" }),
+          ui.label({ text = fmtHoursTick(yMax / 2), fontSize = 10, color = "outline" }),
+          ui.label({ text = "0 h", fontSize = 10, color = "outline" }),
+        }),
+        ui.row({
+          flexGrow = 1,
+          height = chartH,
+          gap = 8,
+          align = "end",
+          justify = "center",
+        }, bars),
+      }),
+      ui.row({ gap = 6 }, {
+        ui.box({ width = 46, height = 1 }),
+        ui.row({ flexGrow = 1, justify = "center" }, {
+          ui.label({ text = dayLabel, fontSize = 10, color = "outline" }),
+        }),
+      }),
+    })
   end
 
-  local v1 = normValues(s1.raw)
-  local v2 = s2 and normValues(s2.raw) or nil
+  -- Upsample piecewise-linearly so ui.graph's B-spline stays sharp between discrete days
+  local v1 = upsampleLinear(s1.raw, yMax, 120)
+  local v2 = s2 and upsampleLinear(s2.raw, yMax, 120) or nil
 
-  local xLabels = {}
-  if n >= 1 then
-    table.insert(xLabels, ui.label({ text = p.days[1], fontSize = 10, fontWeight = "light", color = "outline" }))
-  end
+  local xLabels = {
+    ui.label({ text = p.days[1], fontSize = 10, color = "outline" }),
+  }
   if n >= 3 then
     local mid = math.floor((n + 1) / 2)
-    table.insert(xLabels, ui.label({ text = p.days[mid], fontSize = 10, fontWeight = "light", color = "outline" }))
+    table.insert(xLabels, ui.label({ text = p.days[mid], fontSize = 10, color = "outline" }))
   end
-  if n >= 2 then
-    table.insert(xLabels, ui.label({ text = p.days[n], fontSize = 10, fontWeight = "light", color = "outline" }))
-  end
+  table.insert(xLabels, ui.label({ text = p.days[n], fontSize = 10, color = "outline" }))
 
   return ui.column({ gap = 4 }, {
     ui.row({ gap = 6, align = "stretch" }, {
-      ui.column({ width = 44, height = chartH, justify = "space_between", align = "end" }, {
-        ui.label({ text = fmtHoursTick(yMax), fontSize = 10, fontWeight = "light", color = "outline" }),
-        ui.label({ text = fmtHoursTick(yMax / 2), fontSize = 10, fontWeight = "light", color = "outline" }),
-        ui.label({ text = "0 h", fontSize = 10, fontWeight = "light", color = "outline" }),
+      ui.column({ width = 46, height = chartH, justify = "space_between", align = "end" }, {
+        ui.label({ text = fmtHoursTick(yMax), fontSize = 10, color = "outline" }),
+        ui.label({ text = fmtHoursTick(yMax / 2), fontSize = 10, color = "outline" }),
+        ui.label({ text = "0 h", fontSize = 10, color = "outline" }),
       }),
       ui.graph({
         key = "period-graph",
@@ -366,13 +408,11 @@ local function buildPeriodGraph(view, chartH, onGraphMove, onGraphLeave)
         color2 = s2 and s2.color or nil,
         lineWidth = 2,
         fillOpacity = 0.14,
-        onPointerMove = onGraphMove,
-        onPointerLeave = onGraphLeave,
       }),
     }),
     ui.row({ gap = 6 }, {
-      ui.box({ width = 44, height = 1 }),
-      ui.row({ flexGrow = 1, justify = n >= 2 and "space_between" or "center" }, xLabels),
+      ui.box({ width = 46, height = 1 }),
+      ui.row({ flexGrow = 1, justify = "space_between" }, xLabels),
     }),
   })
 end
@@ -380,12 +420,12 @@ end
 function M.render(view, uiState, handlers)
   if not view then
     return ui.column({ padding = 16, align = "center", justify = "center" }, {
-      ui.label({ text = "Loading rabbit stats…", fontSize = 13, fontWeight = "light", color = "outline" }),
+      ui.label({ text = "Loading rabbit stats…", fontSize = 13, color = "outline" }),
     })
   end
 
   local isPanel = uiState.isPanel == true
-  local chartH = isPanel and 142 or 96
+  local chartH = isPanel and 164 or 116
   local wSum = view.wSum or 0
   local sSum = view.sSum or 0
   local tSum = view.tSum or 0
@@ -404,13 +444,12 @@ function M.render(view, uiState, handlers)
       onClick = handlers.onCycleProfile,
       tooltip = isPanel and "Switch CSV profile" or nil,
     }, {
-      ui.label({ text = view.profile, fontSize = 12, fontWeight = "normal", color = "on_surface" }),
+      ui.label({ text = view.profile, fontSize = 12, color = "on_surface" }),
     }))
   elseif view.profile ~= "" then
     table.insert(profileParts, ui.label({
       text = view.profile,
       fontSize = 12,
-      fontWeight = "light",
       color = "on_surface_variant",
     }))
   end
@@ -418,7 +457,6 @@ function M.render(view, uiState, handlers)
     table.insert(profileParts, ui.label({
       text = "Since " .. view.sinceFmt,
       fontSize = 11,
-      fontWeight = "light",
       color = "outline",
     }))
   end
@@ -451,7 +489,6 @@ function M.render(view, uiState, handlers)
         ui.label({
           text = view.singleDateFmt or "",
           fontSize = 12,
-          fontWeight = "light",
           color = view.isToday and "on_surface" or "primary",
         }),
       }),
@@ -476,10 +513,10 @@ function M.render(view, uiState, handlers)
     table.insert(rightControls, miniBtn("refresh", handlers.onRefresh, "Reload CSV"))
   end
 
-  -- 3 Metric Cards
-  local subWork = view.mode == "day" and ("On " .. view.singleDateFmt) or ("Avg: " .. fmtRate(wSum / nDays))
-  local subSlack = view.mode == "day" and ("On " .. view.singleDateFmt) or ("Avg: " .. fmtRate(sSum / nDays))
-  local subTotal = view.mode == "day" and ("On " .. view.singleDateFmt) or ("Avg: " .. fmtRate(tSum / nDays))
+  -- 3 Metric Cards (no "On <date>" subtitle in Day mode)
+  local subWork = view.mode == "period" and ("Avg: " .. fmtRate(wSum / nDays)) or nil
+  local subSlack = view.mode == "period" and ("Avg: " .. fmtRate(sSum / nDays)) or nil
+  local subTotal = view.mode == "period" and ("Avg: " .. fmtRate(tSum / nDays)) or nil
 
   local pctWork = tSum > 0 and string.format("%d%%", math.floor((wSum / tSum) * 100 + 0.5)) or ""
   local pctSlack = tSum > 0 and string.format("%d%%", math.floor((sSum / tSum) * 100 + 0.5)) or ""
@@ -532,7 +569,6 @@ function M.render(view, uiState, handlers)
     cardsRow,
   }
 
-  -- Optional inline color picker in panel
   if isPanel and uiState.pickerSeries then
     local sKey = uiState.pickerSeries
     table.insert(children, ui.row({
@@ -557,43 +593,6 @@ function M.render(view, uiState, handlers)
     }))
   end
 
-  -- Hover readout line inside chart card
-  local readout = ""
-  if view.mode == "day" and uiState.hoverHour then
-    local h = uiState.hoverHour
-    local hr = (view.dayHours and view.dayHours[h]) or { w = 0, s = 0 }
-    local hh = string.format("%02d", h - 1)
-    readout = string.format(
-      "%s · %s:00–%s:59   Work %s · Slack %s · Total %s",
-      view.singleDateFmt,
-      hh,
-      hh,
-      M.fmtDur(hr.w),
-      M.fmtDur(hr.s),
-      M.fmtDur(hr.w + hr.s)
-    )
-  elseif view.mode == "period" and uiState.hoverDayIdx then
-    local p = view.period
-    local idx = uiState.hoverDayIdx
-    if p and p.days[idx] then
-      local w = p.work[idx] or 0
-      local s = p.slack[idx] or 0
-      readout = string.format(
-        "%s   Work %s · Slack %s · Total %s",
-        p.days[idx],
-        M.fmtDur(w),
-        M.fmtDur(s),
-        M.fmtDur(w + s)
-      )
-    end
-  elseif not view.hasData then
-    readout = "No CSV found in ~/.config/rabbit/csv/"
-  elseif view.mode == "period" then
-    readout = string.format("%s — %s", view.period.fromFmt or "", view.period.toFmt or "")
-  else
-    readout = "Hourly breakdown · hover bars for details"
-  end
-
   local anyEnabled = en.work or en.slack or en.total
   local chartBody
   if not anyEnabled then
@@ -601,40 +600,25 @@ function M.render(view, uiState, handlers)
       ui.label({
         text = "All series hidden — click the cards above to toggle them on.",
         fontSize = 12,
-        fontWeight = "light",
         color = "outline",
       }),
     })
   elseif view.mode == "day" then
-    chartBody = buildDayHistogram(view, chartH, uiState.hoverHour, handlers.onHourHover)
+    chartBody = buildDayHistogram(view, chartH, isPanel)
   else
-    chartBody = buildPeriodGraph(view, chartH, handlers.onGraphMove, handlers.onGraphLeave)
+    chartBody = buildPeriodGraph(view, chartH)
   end
 
+  -- Chart directly on the widget/panel surface (no visible inner container box)
   table.insert(children, ui.column({
     flexGrow = 1,
-    gap = 6,
-    paddingH = 10,
-    paddingV = 8,
-    radius = 12,
-    fill = "surface_container/0.38",
-    border = "outline_variant/0.24",
-    borderWidth = 1,
+    paddingV = 4,
   }, {
-    ui.row({ justify = "end", align = "center" }, {
-      ui.label({
-        text = readout,
-        fontSize = 11,
-        fontWeight = "light",
-        color = (uiState.hoverHour or uiState.hoverDayIdx) and "on_surface" or "outline",
-        maxLines = 1,
-      }),
-    }),
     chartBody,
   }))
 
   return ui.column({
-    gap = 8,
+    gap = 10,
     padding = isPanel and 14 or 10,
   }, children)
 end

@@ -346,6 +346,9 @@ local function publish()
   else
     local span = math.max(1, prefs.periodDays)
     fromIdx = toIdx - span + 1
+    if minDayIdx and fromIdx < minDayIdx then
+      fromIdx = minDayIdx
+    end
   end
 
   local pDays = {}

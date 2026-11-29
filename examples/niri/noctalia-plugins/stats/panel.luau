@@ -7,8 +7,6 @@ local view = nil
 local cmdSeq = 0
 local uiState = {
   isPanel = true,
-  hoverHour = nil,
-  hoverDayIdx = nil,
   pickerSeries = nil,
 }
 
@@ -45,9 +43,6 @@ local handlers = {
   onSwatchTotal = "onSwatchTotal",
   onColorPick = "onColorPick",
   onClosePicker = "onClosePicker",
-  onHourHover = "onHourHover",
-  onGraphMove = "onGraphMove",
-  onGraphLeave = "onGraphLeave",
 }
 
 render = function()
@@ -55,8 +50,6 @@ render = function()
 end
 
 function onOpen(_ctx)
-  uiState.hoverHour = nil
-  uiState.hoverDayIdx = nil
   uiState.pickerSeries = nil
   view = noctalia.state.get("stats.view")
   sendCmd("REFRESH")
@@ -71,14 +64,10 @@ noctalia.state.watch("stats.view", function(v)
 end)
 
 function onModeDay()
-  uiState.hoverHour = nil
-  uiState.hoverDayIdx = nil
   sendCmd("SET_MODE", { mode = "day" })
 end
 
 function onModePeriod()
-  uiState.hoverHour = nil
-  uiState.hoverDayIdx = nil
   sendCmd("SET_MODE", { mode = "period" })
 end
 
@@ -160,36 +149,4 @@ end
 function onClosePicker()
   uiState.pickerSeries = nil
   render()
-end
-
-function onHourHover(stateStr, key)
-  local h = tonumber(tostring(key or ""):match("^hr%-(%d+)$"))
-  local nextH = (stateStr == "true") and h or (uiState.hoverHour == h and nil or uiState.hoverHour)
-  if nextH ~= uiState.hoverHour then
-    uiState.hoverHour = nextH
-    render()
-  end
-end
-
-function onGraphMove(normX, _normY)
-  if not view or not view.period then
-    return
-  end
-  local n = #view.period.days
-  if n == 0 then
-    return
-  end
-  local x = math.clamp(tonumber(normX) or 0, 0, 1)
-  local idx = (n == 1) and 1 or math.clamp(math.floor(x * (n - 1) + 0.5) + 1, 1, n)
-  if idx ~= uiState.hoverDayIdx then
-    uiState.hoverDayIdx = idx
-    render()
-  end
-end
-
-function onGraphLeave()
-  if uiState.hoverDayIdx ~= nil then
-    uiState.hoverDayIdx = nil
-    render()
-  end
 end

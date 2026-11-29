@@ -38,7 +38,6 @@ local function render()
     ui.glyph({ name = "chart-bar", color = active and "primary" or color }),
     ui.label({
       text = barData.label or "0m",
-      fontWeight = "light",
       color = color,
     }),
   }))
