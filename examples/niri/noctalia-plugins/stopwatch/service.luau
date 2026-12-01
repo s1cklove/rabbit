@@ -199,8 +199,15 @@ local function parseCsv(text)
   return rows
 end
 
-local function formatCsvLine(sessionTs, startTs, endTs)
-  return string.format("%s,%s,%s,—", fmtIso(sessionTs), fmtIso(startTs), fmtIso(endTs))
+local function normalizeKind(kind)
+  if kind == "slack" then
+    return "slack"
+  end
+  return "work"
+end
+
+local function formatCsvLine(sessionTs, startTs, endTs, kind)
+  return string.format("%s,%s,%s,—,%s", fmtIso(sessionTs), fmtIso(startTs), fmtIso(endTs), normalizeKind(kind))
 end
 
 local function writeAtomic(path, content)
@@ -212,69 +219,7 @@ local function writeAtomic(path, content)
   end
 end
 
-local function appendLog(sessionTs, startTs, endTs)
-  local path = getLogPath()
-  noctalia.mkdirAll(parentDir(path))
-  local existing = noctalia.readFile(path)
-  local row = formatCsvLine(sessionTs, startTs, endTs) .. "\n"
-  if not existing or existing == "" then
-    writeAtomic(path, "session_start,start,end,task\n" .. row)
-  else
-    if existing:sub(-1) ~= "\n" then
-      existing = existing .. "\n"
-    end
-    writeAtomic(path, existing .. row)
-  end
-end
-
-local function insertLog(sessionTs, startTs, endTs)
-  local path = getLogPath()
-  local existing = noctalia.readFile(path)
-  if not existing or existing == "" then
-    appendLog(sessionTs, startTs, endTs)
-    return
-  end
-  local rows = parseCsv(existing)
-  if #rows == 0 then
-    appendLog(sessionTs, startTs, endTs)
-    return
-  end
-  local header = rows[1]
-  local cStart = nil
-  for idx, name in ipairs(header) do
-    if noctalia.string.trim(name) == "start" then
-      cStart = idx
-      break
-    end
-  end
-  if not cStart then
-    appendLog(sessionTs, startTs, endTs)
-    return
-  end
-
-  local lines = {}
-  for line in existing:gmatch("[^\r\n]+") do
-    if line ~= "" then
-      table.insert(lines, line)
-    end
-  end
-  local newLine = formatCsvLine(sessionTs, startTs, endTs)
-  local insertIdx = #lines + 1
-  for i = 2, #lines do
-    local parsed = parseCsv(lines[i])[1]
-    if parsed and parsed[cStart] then
-      local rowTs = parseTimestamp(parsed[cStart])
-      if rowTs and rowTs > startTs then
-        insertIdx = i
-        break
-      end
-    end
-  end
-  table.insert(lines, insertIdx, newLine)
-  writeAtomic(path, table.concat(lines, "\n") .. "\n")
-end
-
-local function loadIntervals()
+local function loadLogEntries()
   local text = noctalia.readFile(getLogPath())
   if not text or text == "" then
     return {}
@@ -284,13 +229,19 @@ local function loadIntervals()
     return {}
   end
   local header = rows[1]
-  local cB, cE = nil, nil
+  local cSess, cB, cE, cTask, cKind = nil, nil, nil, nil, nil
   for idx, name in ipairs(header) do
     local k = noctalia.string.trim(name)
-    if k == "start" then
+    if k == "session_start" then
+      cSess = idx
+    elseif k == "start" then
       cB = idx
     elseif k == "end" then
       cE = idx
+    elseif k == "task" then
+      cTask = idx
+    elseif k == "kind" then
+      cKind = idx
     end
   end
   if not cB or not cE then
@@ -302,8 +253,85 @@ local function loadIntervals()
     local b = parseTimestamp(r[cB] or "")
     local e = parseTimestamp(r[cE] or "")
     if b and e and e > b then
-      table.insert(out, { b, e })
+      local sess = (cSess and parseTimestamp(r[cSess] or "")) or b
+      local task = (cTask and r[cTask] and r[cTask] ~= "") and r[cTask] or "—"
+      local kind = normalizeKind(cKind and noctalia.string.trim(r[cKind] or "") or "work")
+      table.insert(out, { sessionStart = sess, start = b, finish = e, task = task, kind = kind })
     end
+  end
+  return out
+end
+
+local function writeLogEntries(entries)
+  table.sort(entries, function(a, b)
+    if a.start ~= b.start then
+      return a.start < b.start
+    end
+    return a.finish < b.finish
+  end)
+  local lines = { "session_start,start,end,task,kind" }
+  for _, row in ipairs(entries) do
+    table.insert(lines, formatCsvLine(row.sessionStart, row.start, row.finish, row.kind))
+  end
+  writeAtomic(getLogPath(), table.concat(lines, "\n") .. "\n")
+end
+
+local function appendLog(sessionTs, startTs, endTs, kind)
+  local entries = loadLogEntries()
+  table.insert(entries, {
+    sessionStart = sessionTs,
+    start = startTs,
+    finish = endTs,
+    task = "—",
+    kind = normalizeKind(kind),
+  })
+  writeLogEntries(entries)
+end
+
+local function overwriteLog(sessionTs, startTs, endTs, kind)
+  local entries = loadLogEntries()
+  local kept = {}
+  for _, row in ipairs(entries) do
+    local b, x = row.start, row.finish
+    if x <= startTs or b >= endTs then
+      table.insert(kept, row)
+    else
+      if b < startTs and (startTs - b) >= 1 then
+        table.insert(kept, {
+          sessionStart = row.sessionStart,
+          start = b,
+          finish = startTs,
+          task = row.task,
+          kind = row.kind,
+        })
+      end
+      if x > endTs and (x - endTs) >= 1 then
+        table.insert(kept, {
+          sessionStart = row.sessionStart,
+          start = endTs,
+          finish = x,
+          task = row.task,
+          kind = row.kind,
+        })
+      end
+    end
+  end
+  table.insert(kept, {
+    sessionStart = sessionTs,
+    start = startTs,
+    finish = endTs,
+    task = "—",
+    kind = normalizeKind(kind),
+  })
+  writeLogEntries(kept)
+  return kept
+end
+
+local function loadIntervals()
+  local entries = loadLogEntries()
+  local out = {}
+  for _, row in ipairs(entries) do
+    table.insert(out, { row.start, row.finish })
   end
   return out
 end
@@ -431,31 +459,9 @@ local function evaluateManual(startStr, endStr)
   if not aH or not bH then
     return nil, nil, "—"
   end
-  local s0, e0 = resolveManual(aH, aM, bH, bM)
-  if not s0 or not e0 then
+  local s, e = resolveManual(aH, aM, bH, bM)
+  if not s or not e or s >= e then
     return nil, nil, "—"
-  end
-  local rows = loadIntervals()
-  if running then
-    table.insert(rows, { segStartWall, nowSec() })
-  end
-  local s, e = s0, e0
-  for _, iv in ipairs(rows) do
-    local b, x = iv[1], iv[2]
-    if b <= s and x > s and (x - s) < 60 then
-      s = x
-    end
-    if b < e and x >= e and (e - b) < 60 then
-      e = b
-    end
-  end
-  if s >= e then
-    return nil, nil, "—"
-  end
-  for _, iv in ipairs(rows) do
-    if iv[1] < e and s < iv[2] then
-      return nil, nil, string.format("%s–%s", fmtHm(iv[1]), fmtHm(iv[2]))
-    end
   end
   return s, e, fmtDurationSpan(e - s)
 end
@@ -573,11 +579,27 @@ noctalia.state.watch("sw.cmd", function(cmd)
       noctalia.state.set("sw.addHint", hint)
       return
     end
-    local intoSession = (sessionActive and s >= sessionStartWall) and sessionStartWall or nil
-    insertLog(intoSession or s, s, e)
-    if intoSession then
-      accumulated = accumulated + (e - s)
-      persistState()
+    local kind = normalizeKind(cmd.kind)
+    local now = nowSec()
+    if running and e > segStartWall then
+      if s > segStartWall and (s - segStartWall) >= 1 then
+        appendLog(sessionStartWall, segStartWall, s, "work")
+      end
+      local nextStart = math.min(now, math.max(e, segStartWall))
+      segStartWall = nextStart
+      segStartMs = noctalia.nowMs() - math.max(0, now - segStartWall) * 1000
+    end
+    local intoSession = (kind == "work" and sessionActive and s >= sessionStartWall) and sessionStartWall or nil
+    local entries = overwriteLog(intoSession or s, s, e, kind)
+    if sessionActive then
+      local total = 0.0
+      for _, row in ipairs(entries) do
+        if row.kind == "work" and row.start >= sessionStartWall then
+          total = total + (row.finish - row.start)
+        end
+      end
+      accumulated = total
+      persistState(now)
     end
     pingTracker()
     noctalia.state.set("sw.addSavedFlash", noctalia.nowMs())

@@ -92,17 +92,19 @@ class NiriTrackerTests(unittest.TestCase):
             self.assertTrue(live[3].endswith(",work"))
 
             # Retroactive manual interval in timer_log.csv slicing middle of slack (20:00:15..20:00:45)
+            # plus manual slack during AFK (20:03:00..20:04:00)
             timer_log_path.write_text(
-                "session_start,start,end,task\n"
-                "2025-11-29T20:00:15+03:00,2025-11-29T20:00:15+03:00,2025-11-29T20:00:45+03:00,—\n"
-                "2025-11-29T20:01:00+03:00,2025-11-29T20:01:00+03:00,2025-11-29T20:02:30+03:00,—\n",
+                "session_start,start,end,task,kind\n"
+                "2025-11-29T20:00:15+03:00,2025-11-29T20:00:15+03:00,2025-11-29T20:00:45+03:00,—,work\n"
+                "2025-11-29T20:01:00+03:00,2025-11-29T20:01:00+03:00,2025-11-29T20:02:30+03:00,—,work\n"
+                "2025-11-29T20:03:00+03:00,2025-11-29T20:03:00+03:00,2025-11-29T20:04:00+03:00,—,slack\n",
                 encoding="utf-8",
             )
             w.rebuild_activity_csv()
             rebuilt = csv_path.read_text(encoding="utf-8").strip().splitlines()
-            # Header + slack (00..15) + work (15..45) + slack (45..60) + work (01:00..02:30)
-            self.assertEqual(len(rebuilt), 5)
-            self.assertEqual([r.rsplit(",", 1)[-1] for r in rebuilt[1:]], ["slack", "work", "slack", "work"])
+            # Header + slack (00..15) + work (15..45) + slack (45..60) + work (01:00..02:30) + slack (03:00..04:00)
+            self.assertEqual(len(rebuilt), 6)
+            self.assertEqual([r.rsplit(",", 1)[-1] for r in rebuilt[1:]], ["slack", "work", "slack", "work", "slack"])
 
     @unittest.skipUnless(shutil.which("noctalia"), "noctalia CLI not installed")
     def test_noctalia_plugins_lint(self):

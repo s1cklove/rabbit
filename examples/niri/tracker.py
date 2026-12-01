@@ -99,6 +99,39 @@ def load_csv_spans(path: Path, fallback_tz: timezone, max_bytes: int | None = No
     return coalesce_spans(spans, gap_tol=1.0)
 
 
+def load_timer_log(
+    path: Path,
+    fallback_tz: timezone,
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """Loads timer_log.csv into (work_spans, slack_spans). Legacy rows without `kind` default to 'work'."""
+    if not path.exists():
+        return [], []
+    try:
+        raw_bytes = path.read_bytes()
+    except OSError:
+        return [], []
+    reader = csv.reader(io.StringIO(raw_bytes.decode("utf-8-sig", errors="replace")))
+    hdr = [c.strip().lower() for c in next(reader, [])]
+    si = hdr.index("start") if "start" in hdr else (hdr.index("begin") if "begin" in hdr else 0)
+    ei = hdr.index("end") if "end" in hdr else 1
+    ki = hdr.index("kind") if "kind" in hdr else None
+    work: list[tuple[float, float]] = []
+    slack: list[tuple[float, float]] = []
+    for row in reader:
+        if len(row) <= max(si, ei):
+            continue
+        s = parse_ts(row[si], fallback_tz)
+        e = parse_ts(row[ei], fallback_tz)
+        if s is None or e is None or e <= s:
+            continue
+        kind = row[ki].strip().lower() if (ki is not None and len(row) > ki) else "work"
+        if kind == "slack":
+            slack.append((s, e))
+        else:
+            work.append((s, e))
+    return coalesce_spans(work, gap_tol=1.0), coalesce_spans(slack, gap_tol=1.0)
+
+
 def read_timer_running(state_path: Path) -> bool:
     try:
         data = json.loads(state_path.read_text(encoding="utf-8"))
@@ -110,15 +143,20 @@ def read_timer_running(state_path: Path) -> bool:
 def merge_pc_and_timer(
     pc_spans: list[tuple[float, float]],
     timer_spans: list[tuple[float, float]],
+    slack_spans: list[tuple[float, float]] | None = None,
 ) -> list[tuple[float, float, str]]:
-    """Timer ON -> 'work'; unlocked PC with timer OFF -> 'slack'."""
+    """Timer work -> 'work'; manual slack or unlocked PC with work off -> 'slack'."""
     pc = coalesce_spans(pc_spans)
     tm = coalesce_spans(timer_spans)
+    sl = coalesce_spans(slack_spans or [])
     pts_set: set[float] = set()
     for s, e in pc:
         pts_set.add(s)
         pts_set.add(e)
     for s, e in tm:
+        pts_set.add(s)
+        pts_set.add(e)
+    for s, e in sl:
         pts_set.add(s)
         pts_set.add(e)
     pts = sorted(pts_set)
@@ -128,8 +166,10 @@ def merge_pc_and_timer(
     out: list[tuple[float, float, str]] = []
     pi = 0
     ti = 0
+    si_ = 0
     np_ = len(pc)
     nt = len(tm)
+    ns = len(sl)
 
     for k in range(len(pts) - 1):
         a, b = pts[k], pts[k + 1]
@@ -139,11 +179,14 @@ def merge_pc_and_timer(
             pi += 1
         while ti < nt and tm[ti][1] <= a:
             ti += 1
+        while si_ < ns and sl[si_][1] <= a:
+            si_ += 1
 
         pc_on = pi < np_ and pc[pi][0] <= a and pc[pi][1] >= b
         tm_on = ti < nt and tm[ti][0] <= a and tm[ti][1] >= b
+        sl_on = si_ < ns and sl[si_][0] <= a and sl[si_][1] >= b
 
-        if not pc_on and not tm_on:
+        if not pc_on and not tm_on and not sl_on:
             continue
         kind = "work" if tm_on else "slack"
         if out and abs(out[-1][1] - a) < 0.01 and out[-1][2] == kind:
@@ -288,8 +331,8 @@ class CsvSessionWriter:
     def rebuild_activity_csv(self, now: float | None = None) -> int:
         """Rebuilds activity.csv (start,end,kind) from raw.csv + timer_log.csv."""
         pc_spans = load_csv_spans(self.cfg.raw_csv_path, self.cfg.tz, max_bytes=self._raw_offset)
-        timer_spans = load_csv_spans(self.cfg.timer_log_path, self.cfg.tz)
-        merged = merge_pc_and_timer(pc_spans, timer_spans)
+        work_spans, slack_spans = load_timer_log(self.cfg.timer_log_path, self.cfg.tz)
+        merged = merge_pc_and_timer(pc_spans, work_spans, slack_spans)
 
         # Normalize raw.csv to clean 2-column format if migrated from older multi-column raw.csv
         if pc_spans and self._raw_offset is None:

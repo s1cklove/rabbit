@@ -9,6 +9,7 @@ local formatted = "00:00:00"
 local showAdd = false
 local startDraft = ""
 local endDraft = ""
+local addKind = "work"
 local addHint = "00:30"
 local addValid = true
 local addInputRev = 0
@@ -216,6 +217,48 @@ render = function()
         }),
       }),
       ui.row({ justify = "space_between", align = "center", paddingH = 4 }, {
+        ui.row({ gap = 4, align = "center" }, {
+          ui.row({
+            key = "kind-work",
+            paddingH = 8,
+            height = 28,
+            radius = 8,
+            fill = addKind == "work" and "primary/0.18" or (hoveredKey == "kind-work" and "on_surface/0.09" or "on_surface/0.05"),
+            border = addKind == "work" and "primary/0.35" or nil,
+            borderWidth = addKind == "work" and 1 or nil,
+            align = "center",
+            justify = "center",
+            onClick = "onSelectWork",
+            onHover = "onBtnHover",
+          }, {
+            ui.label({
+              text = "Work",
+              fontSize = 12,
+              fontWeight = addKind == "work" and "medium" or "regular",
+              color = addKind == "work" and "primary" or "on_surface_variant",
+            }),
+          }),
+          ui.row({
+            key = "kind-slack",
+            paddingH = 8,
+            height = 28,
+            radius = 8,
+            fill = addKind == "slack" and "error/0.18" or (hoveredKey == "kind-slack" and "on_surface/0.09" or "on_surface/0.05"),
+            border = addKind == "slack" and "error/0.35" or nil,
+            borderWidth = addKind == "slack" and 1 or nil,
+            align = "center",
+            justify = "center",
+            onClick = "onSelectSlack",
+            onHover = "onBtnHover",
+          }, {
+            ui.label({
+              text = "Slack",
+              fontSize = 12,
+              fontWeight = addKind == "slack" and "medium" or "regular",
+              color = addKind == "slack" and "error" or "on_surface_variant",
+            }),
+          }),
+        }),
         ui.label({
           text = addHint ~= "" and addHint or "—",
           fontSize = 15,
@@ -325,6 +368,7 @@ end
 function onToggleAdd()
   showAdd = not showAdd
   if showAdd then
+    addKind = "work"
     sendCmd("PREPARE_ADD")
   end
   render()
@@ -333,6 +377,20 @@ end
 function onCancelAdd()
   showAdd = false
   render()
+end
+
+function onSelectWork()
+  if addKind ~= "work" then
+    addKind = "work"
+    render()
+  end
+end
+
+function onSelectSlack()
+  if addKind ~= "slack" then
+    addKind = "slack"
+    render()
+  end
 end
 
 function onStartChange(val)
@@ -346,7 +404,7 @@ function onEndChange(val)
 end
 
 function onCommitAdd()
-  sendCmd("COMMIT_ADD", { startStr = startDraft, endStr = endDraft })
+  sendCmd("COMMIT_ADD", { startStr = startDraft, endStr = endDraft, kind = addKind })
 end
 
 function onKey(chord, pressed)
